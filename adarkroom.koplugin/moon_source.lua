@@ -51,13 +51,13 @@ local widget = {
     end,
 }
 
--- 月读设置里的「小黑屋（版本号）」页：自动检查更新开关与手动检查。
+-- 月读设置「游戏」组 → 三级页：自动 / 手动检查更新。
 local function settingEntries(desktop)
     local Update = require("adarkroom.update")
     local Row = require("ui.themes.widgets.row")
     local title = string.format("%s（%s）", _("小黑屋"), Update.version())
     return { {
-        group = "system", order = 91, id = "main", icon = "local_fire_department", title = title,
+        group = "games", order = 20, id = "main", icon = "local_fire_department", title = title,
         page = {
             title = title,
             sections = function()

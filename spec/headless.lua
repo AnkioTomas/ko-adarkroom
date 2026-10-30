@@ -468,10 +468,20 @@ do
     mg2:close()
     -- moon_source 描述文件符合 registry 约定
     package.loaded["gettext"] = function(s) return s end
+    -- setting.entries 会 require update（要 lfs）；离线只验形状，给个假模块
+    package.loaded["adarkroom.update"] = {
+        version = function() return "0.0.0-dev" end,
+        autoEnabled = function() return false end,
+        setAuto = function() end,
+        manualCheck = function() end,
+    }
+    package.loaded["ui.themes.widgets.row"] = { widget = function(opts) return opts end }
     local desc = dofile("adarkroom.koplugin/moon_source.lua")
     assert(desc.api == 1 and desc.id:match("^ext%.[%w_%-]+$") and desc.provides.source == false)
     local acts = desc.provides.features.panel.actions()
     assert(acts[1].id == "play" and acts[1].scope == "desktop" and type(acts[1].run) == "function", "panel action")
+    local entries = desc.provides.features.setting.entries({})
+    assert(entries[1].group == "games" and entries[1].page and type(entries[1].page.sections) == "function", "games setting")
     assert(desc.provides.home_widgets[1].id == "entry" and type(desc.provides.home_widgets[1].build) == "function")
     print("OK moon host")
 end
