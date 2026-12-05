@@ -97,7 +97,7 @@ return {
         -- 顶部下拉快捷面板：月读只开放「动作开关」挂点（title / icon / run），点一下全屏打开游戏
         features = { setting = { entries = settingEntries }, panel = { actions = function()
             return { {
-                id = "play", scope = "desktop", title = _("小黑屋"), icon = "local_fire_department",
+                id = "play", scope = "desktop", title = _("小黑屋"), category = _("游戏"), hint = _("全屏打开文字冒险《小黑屋》"), icon = "local_fire_department",
                 run = function() pcall(openGame) end,
             } }
         end } },
