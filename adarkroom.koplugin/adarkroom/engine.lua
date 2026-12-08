@@ -169,6 +169,14 @@ end
 
 function Engine:render()
     if not self.visible then return end
+    -- 库存页（TextViewer）、提示框之类的浮层压在上面时先不画：host:showScreen 每次都新建一个
+    -- 模态界面，UIManager 会把它插到浮层之上，玩家看到的就是「点了没反应」，只有关掉浮层才露出
+    -- 底下的页面。等浮层收起来再补画（showText 关闭时会立刻 requestRender，另有 incomeTick 的每秒兜底）。
+    if self.host.isForeground and not self.host:isForeground() then
+        self.coveredRender = true
+        return
+    end
+    self.coveredRender = false
     local view = self.events:view() or (self.activeModule and self.activeModule:view()) or { title = L("A Dark Room") }
     local lines = {}
     for _, l in ipairs(view.lines or {}) do lines[#lines + 1] = l end
@@ -196,7 +204,8 @@ function Engine:render()
         local stock = room and not view.ending and room:storesLines() or {}
         if #stock > 0 and self.host.showText then
             nav[#nav + 1] = { text = L("stores"), callback = function()
-                self.host:showText(L("stores"), table.concat(room:storesLines(), "\n"))
+                self.host:showText(L("stores"), table.concat(room:storesLines(), "\n"),
+                    function() self:requestRender() end)
             end }
         end
         -- 不再放「退出」按钮：界面右上角的 ✕ 负责关闭
@@ -339,6 +348,8 @@ end
 function Engine:incomeTick()
     self.incomeTimer = self:setTimeout(function()
         self.state:collectIncome()
+        -- 上一次绘制被浮层挡下的话，这里每秒补试一次，浮层一关就能画出来
+        if self.coveredRender then self:requestRender() end
         self:incomeTick()
     end, Engine.INCOME_TICK)
 end
