@@ -79,10 +79,27 @@ function Host:setSetting(key, value)
     s:flush()
 end
 
---- 可滚动的全文（库存太长时界面里放不下）。
-function Host:showText(title, text)
+--- 游戏界面是否还在最上层。上面盖着库存页（TextViewer）、提示框等浮层时为 false，
+--- 引擎据此推迟重绘，免得把浮层压回下面（见 engine.lua 的 render）。
+function Host:isForeground()
+    if not self.widget then return true end -- 还没画出第一屏，不算被盖住
+    local UIManager = require("ui/uimanager")
+    local stack = UIManager._window_stack
+    local top = stack and stack[#stack] and stack[#stack].widget
+    return top == nil or top == self.widget
+end
+
+--- 可滚动的全文（库存太长时界面里放不下）。on_close 在关掉后回调，用来补画游戏界面。
+function Host:showText(title, text, on_close)
     local TextViewer = require("ui/widget/textviewer")
-    require("ui/uimanager"):show(TextViewer:new{ title = title, text = text, justified = false })
+    require("ui/uimanager"):show(TextViewer:new{
+        title = title, text = text, justified = false,
+        -- UIManager:show 会把非模态窗口插到最上面那个模态窗口之下；游戏界面本身是模态的，
+        -- 所以这里不加 modal 的话，库存页会永远被压在游戏界面下面（点了像没反应）。
+        -- 顺手也挡住点空白处漏到下方按钮的误触。
+        modal = true,
+        close_callback = on_close,
+    })
 end
 
 function Host:notify(text)

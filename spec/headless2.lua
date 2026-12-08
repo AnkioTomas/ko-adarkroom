@@ -1,4 +1,4 @@
--- 第二组无 KOReader 测试：各阶段存档/关闭/重开、屋内屋外全局事件逐选项、死亡、分页设置、关闭后无定时器。
+-- 第二组无 KOReader 测试：各阶段存档/关闭/重开、屋内屋外全局事件逐选项、死亡、分页设置、关闭后无定时器、库存浮层。
 -- 在仓库根目录运行 `lua spec/headless2.lua`。
 local H = dofile("spec/harness.lua")
 math.randomseed(7)
@@ -229,4 +229,36 @@ do
     local m = n:messages()
     assert(#m == 2 and m[1] == "冷" and m[2] == "火", "log dedupe: " .. table.concat(m, ","))
     print("OK dedupe")
+end
+
+-- I. 库存页（TextViewer 浮层）不被游戏界面顶掉 ---------------------------------------
+-- 宿主的 showScreen 每次都会新建一个模态界面：浮层开着时若照常重绘，月读宿主里新界面会把
+-- 库存页压到下面（点了没反应），KOReader 宿主里则是库存页 1 秒后被顶掉。
+do
+    H.saved = nil
+    H.attachOverlay()
+    local g3, e3 = H.open()
+    e3.state:set("game.fire.value", 3)
+    e3.state:set("game.builder.level", 4)
+    e3.state:setM("stores", RICH)
+    H.advance(0)
+    assert(H.find("库存"), "stores button shown when stock is not empty")
+
+    H.click("库存")
+    assert(H.overlay and H.overlay.title == "库存", "showText called with the stores title")
+    assert(H.overlay.text:find("木头"), "stores text passed to showText")
+    assert(type(H.overlay.on_close) == "function", "close callback registered")
+
+    local while_open = H.shows
+    H.advance(5) -- 收益 / 冷却每秒都会请求重绘
+    assert(H.shows == while_open, "no render while overlay is open: " .. H.shows .. " vs " .. while_open)
+    assert(H.view and H.view.title, "game view untouched while overlay is open")
+
+    H.closeOverlay() -- 关掉浮层：应立刻补画一次
+    H.advance(0)
+    assert(H.shows > while_open, "render after overlay closed")
+    assert(H.view and H.view.title, "view restored after overlay closed")
+    H.closeCheck(g3)
+    H.detachOverlay()
+    print("OK overlay")
 end
